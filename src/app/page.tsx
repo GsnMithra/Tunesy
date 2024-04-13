@@ -1,0 +1,183 @@
+"use client";
+
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+
+import { invoke } from "@tauri-apps/api/tauri";
+import { signOut, useSession } from "next-auth/react";
+import { redirect, useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
+
+export default function Home() {
+    const router = useRouter();
+    const [user, setUser] = useState(true);
+    const [file, setFile] = useState(null);
+    const [search, setSearch] = useState("");
+    const [deleteTuneName, setDeleteTuneName] = useState("");
+    const [createPlaylistPopover, setCreatePlaylistPopover] = useState(false);
+    const [localStorageToken, setToken] = useState<string | undefined>(
+        typeof window !== "undefined" && window.localStorage
+            ? localStorage.getItem("token") || undefined
+            : undefined,
+    );
+
+    const { data: session } = useSession();
+    useEffect(() => {
+        invoke("verify_token", { token: localStorageToken })
+            .then((_) => { })
+            .catch((_) => {
+                setUser(false);
+                if (!session) router.push("/login");
+            });
+
+        if (!session && !user) redirect("/login");
+    }, [session, localStorageToken, router, user]);
+
+    const logoutHadler = async () => {
+        localStorage.removeItem("token");
+        await signOut();
+    };
+
+    const deleteTune = async () => {
+        await invoke("remove_tune", { key: search });
+    };
+
+    const uploadTuneFile = async (file: File) => {
+        if (!file) return;
+
+        const reader = new FileReader();
+        reader.onload = async (e) => {
+            const fileContent = e.target?.result;
+
+            if (fileContent instanceof ArrayBuffer) {
+                const filePath = file.name;
+                const key = filePath.split(".")[0];
+
+                await invoke("add_tune", {
+                    filePath: filePath,
+                    fileContent: Array.from(new Uint8Array(fileContent)),
+                    key: key,
+                })
+                    .then((data) => {
+                        if (data == "success") {
+                            console.log("Successfully added tune.");
+                        } else {
+                            console.error("Failed to add tune.");
+                        }
+                    })
+                    .catch((error) => {
+                        console.error("Error:", error);
+                    });
+            } else {
+                console.error("Failed to read file content.");
+            }
+        };
+
+        reader.readAsArrayBuffer(file);
+    };
+
+    const createPlaylistContainer = (
+        <div className="flex flex-col gap-5 items-center justify-center">
+            <Input
+                type="text"
+                placeholder="Playlist Name"
+                className="rounded-full h-[3rem]"
+            />
+            <div className="flex flex-row gap-5">
+                <Button className="rounded-full">Create</Button>
+                <Button
+                    className="rounded-full"
+                    variant="secondary"
+                    onClick={() => {
+                        setCreatePlaylistPopover(false);
+                    }}
+                >
+                    Cancel
+                </Button>
+            </div>
+        </div>
+    );
+
+    const handleFileChange = (event: any) => {
+        setFile(event.target.files[0]);
+    };
+
+    return (
+        <main className="flex flex-row items-center justify-between text-base w-screen h-screen">
+            <div
+                id="mainSection"
+                className="flex flex-row h-full w-screen overflow-y-auto items-center justify-center"
+            >
+                <div
+                    id="musicContent"
+                    className="flex w-[75%] flex-col h-max items-center justify-center"
+                >
+                    <div className="flex flex-col items-center justify-center border border-red-500 p-10"></div>
+                </div>
+            </div>
+            <div
+                id="mediaControls"
+                className="flex absolute w-[70%] h-[10%] items-center justify-center border border-500-yellow bottom-[5%] z-10 left-32 rounded-full bg-white drop-shadow-lg"
+            ></div>
+            <div
+                id="sideBar"
+                className="relative items-center justify-start flex w-96 h-full flex-col gap-5 border border-600-grey rounded-sm border-t-0 border-b-0"
+            >
+                <span className="opacity-60 text-[5rem] font-extralight m-10 p-10 pb-0 cursor-default">
+                    Tunesy
+                </span>
+                <div className="flex w-full max-w-sm items-center space-x-2 p-5 ml-10 mr-10">
+                    <Input
+                        type="text"
+                        onChange={(e) => {
+                            setSearch(e.target.value);
+                        }}
+                        value={search}
+                        placeholder="Search"
+                        className="rounded-full h-[3.75rem] p-3"
+                    />
+                    <Button type="submit" className="rounded-full">
+                        Go
+                    </Button>
+                </div>
+                <div className="flex flex-col gap-5 w-full">
+                    <ul className="flex-col">
+                        <li>
+                            <Button
+                                variant="outline"
+                                className="rounded-none w-full h-[4.5rem]"
+                            >
+                                Explore
+                            </Button>
+                        </li>
+                        <li>
+                            <Button
+                                variant="outline"
+                                className="rounded-none w-full h-[4.5rem]"
+                            >
+                                Liked Songs
+                            </Button>
+                        </li>
+                    </ul>
+                </div>
+                {createPlaylistPopover && (
+                    <div className="absolute bottom-0 border border-500-grey w-full p-10 justify-self-end border-r-0 border-l-0 border-b-0 rounded-[3rem]">
+                        {createPlaylistContainer}
+                    </div>
+                )}
+                {!createPlaylistPopover && (
+                    <Button
+                        type="submit"
+                        className="rounded-full absolute bottom-[5%]"
+                        onClick={() => {
+                            // setCreatePlaylistPopover(true);
+                            logoutHadler();
+                        }}
+                    >
+                        Create Playlist
+                    </Button>
+                )}
+            </div>
+        </main>
+    );
+}
