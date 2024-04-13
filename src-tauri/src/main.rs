@@ -3,6 +3,7 @@ use aws_config::meta::region::RegionProviderChain;
 use aws_config::BehaviorVersion;
 use aws_sdk_s3;
 use aws_sdk_s3::primitives::ByteStream;
+use bcrypt::{hash, verify};
 use chrono::{Duration, Utc};
 use dotenv::dotenv;
 use jsonwebtoken::{decode, encode, Algorithm, DecodingKey, EncodingKey, Header, Validation};
@@ -16,6 +17,15 @@ use std::env;
 
 const BUCKET: &str = "tunesy-dev";
 const REGION: &str = "ap-south-1";
+
+async fn hash_password(password: String) -> String {
+    let salt = env::var("HASH_SALT").unwrap().parse::<u32>().unwrap();
+    hash(password, salt).unwrap()
+}
+
+async fn verify_password(password: String, hash: String) -> bool {
+    verify(password, &hash).unwrap()
+}
 
 #[tauri::command]
 async fn delete_user(email: String, password: String) -> Result<String, String> {
@@ -73,13 +83,18 @@ async fn login_user(email: String, password: String) -> Result<String, String> {
     let database = client.database("tunesy");
 
     let collection: Collection<Document> = database.collection("users");
-    let users = collection
-        .find_one(doc! { "email": email.clone(), "password": password }, None)
+    let user = collection
+        .find_one(doc! { "email": email.clone() }, None)
         .await
         .unwrap();
 
+    let user = match user {
+        Some(user) => user,
+        None => return Err("email not found".to_string()),
+    };
+
     let jwt_secret = env::var("JWT_SECRET").map_err(|err| err.to_string())?;
-    let expiration_time = Utc::now() + Duration::hours(1);
+    let expiration_time = Utc::now() + Duration::hours(24);
 
     let claims = Claims {
         email: email.to_owned(),
@@ -94,9 +109,15 @@ async fn login_user(email: String, password: String) -> Result<String, String> {
     )
     .unwrap();
 
-    match users {
-        Some(_) => Ok(format!("Bearer {}", token)),
-        None => Err("login failed".to_string()),
+    let valid_user = verify_password(
+        password.to_string(),
+        user.get_str("password").unwrap().to_string(),
+    )
+    .await;
+
+    match valid_user {
+        true => Ok(format!("Bearer {}", token)),
+        false => Err("login failed".to_string()),
     }
 }
 
@@ -114,6 +135,7 @@ async fn add_user(
     let database = client.database("tunesy");
 
     let collection: Collection<Document> = database.collection("users");
+    let password = hash_password(password).await;
     let users = collection
         .find_one(doc! { "email": email.clone() }, None)
         .await
@@ -157,7 +179,42 @@ async fn remove_tune(key: String) {
 }
 
 #[tauri::command]
-async fn add_tune(fileContent: Vec<u8>, key: String) -> String {
+async fn add_tune(
+    fileContent: Vec<u8>,
+    key: String,
+    songTitle: String,
+    artistName: String,
+    albumName: String,
+) -> Result<String, String> {
+    let uri = env::var("DB_URI").map_err(|err| err.to_string())?;
+    let client = Client::with_uri_str(&uri)
+        .await
+        .map_err(|err| err.to_string())?;
+    let database = client.database("tunesy");
+
+    let collection: Collection<Document> = database.collection("tunes");
+
+    let tune = doc! {
+        "key": key.clone(),
+        "songTitle": songTitle,
+        "artistName": artistName,
+        "albumName": albumName
+    };
+
+    let tunes = collection
+        .find_one(doc! { "key": key.clone() }, None)
+        .await
+        .map_err(|err| err.to_string())?;
+
+    match tunes {
+        Some(_) => return Err("file already exists".to_string()),
+        None => {
+            if let Err(err) = collection.insert_one(tune, None).await {
+                return Err(err.to_string());
+            }
+        }
+    }
+
     let region = RegionProviderChain::default_provider().or_else(REGION);
     let config = aws_config::defaults(BehaviorVersion::latest())
         .region(region)
@@ -187,32 +244,45 @@ async fn add_tune(fileContent: Vec<u8>, key: String) -> String {
     }
 
     if bucket_names.contains(&key) {
-        return format!("error");
+        return Err("file already exists".to_string());
     }
 
     let body = ByteStream::from(fileContent);
     let response = client
         .put_object()
         .bucket(BUCKET)
-        .key(key)
+        .key(key.clone())
         .body(body)
         .send()
         .await;
 
     match response {
-        Ok(_) => format!("success"),
-        Err(_) => format!("error"),
+        Ok(_) => Ok("success".to_string()),
+        Err(err) => Err(err.to_string()),
     }
 }
 
+#[derive(Debug, Serialize, Deserialize)]
+struct Tune {
+    key: String,
+    song_title: String,
+    artist_name: String,
+    album_name: String,
+}
+
 #[tauri::command]
-async fn get_tunes() -> String {
+async fn get_tunes() -> Result<Vec<Tune>, String> {
     let region = RegionProviderChain::default_provider().or_else(REGION);
     let config = aws_config::defaults(BehaviorVersion::latest())
         .region(region)
         .load()
         .await;
     let client = aws_sdk_s3::Client::new(&config);
+
+    let uri = env::var("DB_URI").unwrap();
+    let db_client = Client::with_uri_str(&uri).await.unwrap();
+    let database = db_client.database("tunesy");
+    let collection: mongodb::Collection<Document> = database.collection("tunes");
 
     let mut response = client
         .list_objects_v2()
@@ -235,7 +305,22 @@ async fn get_tunes() -> String {
         }
     }
 
-    format!("{:?}", bucket_names)
+    let mut tunes: Vec<Tune> = vec![];
+    for key in bucket_names {
+        let tune = collection
+            .find_one(doc! { "key": key.clone() }, None)
+            .await
+            .unwrap()
+            .unwrap();
+        tunes.push(Tune {
+            key: tune.get_str("key").unwrap().to_string(),
+            song_title: tune.get_str("songTitle").unwrap().to_string(),
+            artist_name: tune.get_str("artistName").unwrap().to_string(),
+            album_name: tune.get_str("albumName").unwrap().to_string(),
+        });
+    }
+
+    Ok(tunes)
 }
 
 #[tokio::main]

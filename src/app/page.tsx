@@ -7,21 +7,39 @@ import { invoke } from "@tauri-apps/api/tauri";
 import { signOut, useSession } from "next-auth/react";
 import { redirect, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
+import SettingPane from "@/components/settings";
+import UploadPane from "@/components/upload";
+import { useTheme } from "next-themes"
+import { Play, Pause, SkipForward, SkipBack, Repeat, Repeat1 } from "lucide-react"
 
 export default function Home() {
     const router = useRouter();
+    const { setTheme } = useTheme()
     const [user, setUser] = useState(true);
-    const [file, setFile] = useState(null);
     const [search, setSearch] = useState("");
-    const [deleteTuneName, setDeleteTuneName] = useState("");
-    const [createPlaylistPopover, setCreatePlaylistPopover] = useState(false);
+    const [playing, setPlaying] = useState(false);
+    const [songSelected, setSongSelected] = useState<string | undefined>(undefined);
+    const [tunes, setTunes] = useState([] as any[]);
+    const [userType, setUserType] = useState<string>("listener");
+    const [currentPage, setCurrentPage] = useState<string>("dashboard");
     const [localStorageToken, setToken] = useState<string | undefined>(
         typeof window !== "undefined" && window.localStorage
             ? localStorage.getItem("token") || undefined
             : undefined,
     );
+    const [createPlaylistPopover, setCreatePlaylistPopover] = useState(false);
 
     const { data: session } = useSession();
+
+    useEffect(() => {
+        async function getCurrentTunes() {
+            const tunes = await invoke("get_tunes");
+            setTunes(tunes as any[]);
+        }
+
+        getCurrentTunes();
+    }, []);
+
     useEffect(() => {
         invoke("verify_token", { token: localStorageToken })
             .then((_) => { })
@@ -33,6 +51,10 @@ export default function Home() {
         if (!session && !user) redirect("/login");
     }, [session, localStorageToken, router, user]);
 
+    const togglePage = (page: string) => {
+        setCurrentPage(page);
+    }
+
     const logoutHadler = async () => {
         localStorage.removeItem("token");
         await signOut();
@@ -40,40 +62,6 @@ export default function Home() {
 
     const deleteTune = async () => {
         await invoke("remove_tune", { key: search });
-    };
-
-    const uploadTuneFile = async (file: File) => {
-        if (!file) return;
-
-        const reader = new FileReader();
-        reader.onload = async (e) => {
-            const fileContent = e.target?.result;
-
-            if (fileContent instanceof ArrayBuffer) {
-                const filePath = file.name;
-                const key = filePath.split(".")[0];
-
-                await invoke("add_tune", {
-                    filePath: filePath,
-                    fileContent: Array.from(new Uint8Array(fileContent)),
-                    key: key,
-                })
-                    .then((data) => {
-                        if (data == "success") {
-                            console.log("Successfully added tune.");
-                        } else {
-                            console.error("Failed to add tune.");
-                        }
-                    })
-                    .catch((error) => {
-                        console.error("Error:", error);
-                    });
-            } else {
-                console.error("Failed to read file content.");
-            }
-        };
-
-        reader.readAsArrayBuffer(file);
     };
 
     const createPlaylistContainer = (
@@ -98,27 +86,104 @@ export default function Home() {
         </div>
     );
 
-    const handleFileChange = (event: any) => {
-        setFile(event.target.files[0]);
-    };
-
     return (
         <main className="flex flex-row items-center justify-between text-base w-screen h-screen">
-            <div
-                id="mainSection"
-                className="flex flex-row h-full w-screen overflow-y-auto items-center justify-center"
-            >
-                <div
-                    id="musicContent"
-                    className="flex w-[75%] flex-col h-max items-center justify-center"
-                >
-                    <div className="flex flex-col items-center justify-center border border-red-500 p-10"></div>
-                </div>
-            </div>
-            <div
-                id="mediaControls"
-                className="flex absolute w-[70%] h-[10%] items-center justify-center border border-500-yellow bottom-[5%] z-10 left-32 rounded-full bg-white drop-shadow-lg"
-            ></div>
+            {
+                currentPage === "settings" && (
+                    <SettingPane darkModeToggler={setTheme} setUserType={setUserType} />
+                )
+            }
+            {
+                currentPage === "upload" && (
+                    <UploadPane />
+                )
+            }
+            {
+                currentPage === "dashboard" && (
+                    <div
+                        id="mainSection"
+                        className="flex flex-col h-full w-screen overflow-y-auto items-center justify-center"
+                    >
+                        {
+                            tunes.map((tune, idx) => {
+                                return (
+                                    <div
+                                        key={tune.key}
+                                        className="flex flex-row w-full h-[10%] items-center justify-center border border-500-yellow m-5"
+                                        onMouseEnter={() => { }}
+                                        onMouseLeave={() => { }}
+                                    >
+                                        <span className="text-lg font-extralight m-5 p-5 cursor-default">
+                                            {idx + 1}
+                                        </span>
+                                        <span className="text-lg font-extralight m-5 p-5 cursor-default">
+                                            {tune.song_title}
+                                        </span>
+                                        <span className="text-lg font-extralight m-5 p-5 cursor-default">
+                                            {tune.artist_name}
+                                        </span>
+                                        <span className="text-lg font-extralight m-5 p-5 cursor-default">
+                                            {tune.album_name}
+                                        </span>
+                                    </div>
+                                );
+                            })
+                        }
+                        <div
+                            id="musicContent"
+                            className="flex w-[75%] flex-col h-max items-center justify-center"
+                        >
+
+                        </div>
+                    </div>
+                )
+            }
+            {
+                currentPage === "dashboard" && (
+                    <div
+                        id="mediaControls"
+                        className="flex absolute w-[70%] h-[10%] items-center justify-center border border-500-yellow bottom-[5%] z-10 left-32 rounded-full bg-inherit drop-shadow-2xl"
+                    >
+                        <Button
+                            className="rounded-full h-[3rem] w-[3rem] m-5"
+                        >
+                            <SkipBack className="h-[1.5rem] w-[1.5rem]" />
+                        </Button>
+                        {
+                            playing && songSelected !== undefined ? (
+                                <Button
+                                    className="rounded-full h-[3rem] w-[3rem] m-5"
+                                    onClick={() => setPlaying(false)}
+                                >
+                                    <Pause className="h-[1.5rem] w-[1.5rem]" />
+                                </Button>
+                            ) : (
+                                <Button
+                                    className="rounded-full h-[3rem] w-[3rem] m-5"
+                                    onClick={() => setPlaying(true)}
+                                >
+                                    <Play className="h-[1.5rem] w-[1.5rem]" />
+                                </Button>
+                            )
+                        }
+                        <Button
+                            className="rounded-full h-[3rem] w-[3rem] m-5"
+                        >
+                            <SkipForward className="h-[1.5rem] w-[1.5rem]" />
+                        </Button>
+                        <Button
+                            className="rounded-full h-[3rem] w-[3rem] m-5"
+                        >
+                            <Repeat className="h-[1.5rem] w-[1.5rem]" />
+                        </Button>
+                        <Button
+                            className="rounded-full h-[3rem] w-[3rem] m-5"
+                        >
+                            <Repeat1 className="h-[1.5rem] w-[1.5rem]" />
+                        </Button>
+                    </div>
+                )
+            }
             <div
                 id="sideBar"
                 className="relative items-center justify-start flex w-96 h-full flex-col gap-5 border border-600-grey rounded-sm border-t-0 border-b-0"
@@ -146,6 +211,9 @@ export default function Home() {
                             <Button
                                 variant="outline"
                                 className="rounded-none w-full h-[4.5rem]"
+                                onClick={() => {
+                                    togglePage("dashboard");
+                                }}
                             >
                                 Explore
                             </Button>
@@ -158,13 +226,40 @@ export default function Home() {
                                 Liked Songs
                             </Button>
                         </li>
+                        <li>
+                            <Button
+                                variant="outline"
+                                className="rounded-none w-full h-[4.5rem]"
+                                onClick={() => {
+                                    togglePage("settings");
+                                }}
+                            >
+                                Settings
+                            </Button>
+                        </li>
+                        {
+                            userType === "artist" &&
+                            <li>
+                                <Button
+                                    variant="outline"
+                                    className="rounded-none w-full h-[4.5rem]"
+                                    onClick={() => {
+                                        togglePage("upload");
+                                    }}
+                                >
+                                    Upload
+                                </Button>
+                            </li>
+                        }
                     </ul>
                 </div>
-                {createPlaylistPopover && (
-                    <div className="absolute bottom-0 border border-500-grey w-full p-10 justify-self-end border-r-0 border-l-0 border-b-0 rounded-[3rem]">
-                        {createPlaylistContainer}
-                    </div>
-                )}
+                {
+                    createPlaylistPopover && (
+                        <div className="absolute bottom-0 border border-500-grey w-full p-10 justify-self-end border-r-0 border-l-0 border-b-0 rounded-[3rem]">
+                            {createPlaylistContainer}
+                        </div>
+                    )
+                }
                 {!createPlaylistPopover && (
                     <Button
                         type="submit"
@@ -176,7 +271,8 @@ export default function Home() {
                     >
                         Create Playlist
                     </Button>
-                )}
+                )
+                }
             </div>
         </main>
     );
