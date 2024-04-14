@@ -181,10 +181,11 @@ async fn remove_tune(key: String) {
 #[tauri::command]
 async fn add_tune(
     fileContent: Vec<u8>,
-    key: String,
     songTitle: String,
     artistName: String,
     albumName: String,
+    duration: String,
+    fileType: String,
 ) -> Result<String, String> {
     let uri = env::var("DB_URI").map_err(|err| err.to_string())?;
     let client = Client::with_uri_str(&uri)
@@ -194,11 +195,14 @@ async fn add_tune(
 
     let collection: Collection<Document> = database.collection("tunes");
 
+    let key = format!("{}{}{}.{}", songTitle, artistName, albumName, fileType);
+
     let tune = doc! {
         "key": key.clone(),
         "songTitle": songTitle,
         "artistName": artistName,
-        "albumName": albumName
+        "albumName": albumName,
+        "duration": duration,
     };
 
     let tunes = collection
@@ -268,6 +272,7 @@ struct Tune {
     song_title: String,
     artist_name: String,
     album_name: String,
+    duration: String,
 }
 
 #[tauri::command]
@@ -317,6 +322,7 @@ async fn get_tunes() -> Result<Vec<Tune>, String> {
             song_title: tune.get_str("songTitle").unwrap().to_string(),
             artist_name: tune.get_str("artistName").unwrap().to_string(),
             album_name: tune.get_str("albumName").unwrap().to_string(),
+            duration: tune.get_str("duration").unwrap().to_string(),
         });
     }
 

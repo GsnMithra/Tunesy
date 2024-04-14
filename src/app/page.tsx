@@ -17,9 +17,9 @@ export default function Home() {
     const { setTheme } = useTheme()
     const [user, setUser] = useState(true);
     const [search, setSearch] = useState("");
-    const [playing, setPlaying] = useState(false);
-    const [songSelected, setSongSelected] = useState<string | undefined>(undefined);
     const [tunes, setTunes] = useState([] as any[]);
+    const [playing, setPlaying] = useState<any[]>([]);
+    const [songSelected, setSongSelected] = useState<any[]>([]);
     const [userType, setUserType] = useState<string>("listener");
     const [currentPage, setCurrentPage] = useState<string>("dashboard");
     const [localStorageToken, setToken] = useState<string | undefined>(
@@ -30,7 +30,6 @@ export default function Home() {
     const [createPlaylistPopover, setCreatePlaylistPopover] = useState(false);
 
     const { data: session } = useSession();
-
     useEffect(() => {
         async function getCurrentTunes() {
             const tunes = await invoke("get_tunes");
@@ -38,7 +37,10 @@ export default function Home() {
         }
 
         getCurrentTunes();
-    }, []);
+        const tunesLength = tunes.length;
+        setSongSelected(Array(tunesLength).fill(false));
+        setPlaying(Array(tunesLength).fill(false));
+    }, [currentPage]);
 
     useEffect(() => {
         invoke("verify_token", { token: localStorageToken })
@@ -87,7 +89,7 @@ export default function Home() {
     );
 
     return (
-        <main className="flex flex-row items-center justify-between text-base w-screen h-screen">
+        <main className="flex flex-row text-base justify-between items-center w-screen h-screen">
             {
                 currentPage === "settings" && (
                     <SettingPane darkModeToggler={setTheme} setUserType={setUserType} />
@@ -102,28 +104,73 @@ export default function Home() {
                 currentPage === "dashboard" && (
                     <div
                         id="mainSection"
-                        className="flex flex-col h-full w-screen overflow-y-auto items-center justify-center"
+                        className="flex flex-col h-full w-screen overflow-y-auto items-center justify-start"
                     >
+                        <div className="flex flex-row w-full h-[10%] items-center justify-start border border-500-yellow">
+                            <span className="flex text-lg m-5 p-5 cursor-default min-w-[10%]">
+                                #
+                            </span>
+                            <span className="flex text-lg m-5 p-5 cursor-default min-w-[17%] justify-center">
+                                Song Title
+                            </span>
+                            <span className="flex text-lg m-5 p-5 cursor-default min-w-[17%] justify-center">
+                                Artist
+                            </span>
+                            <span className="flex text-lg m-5 p-5 cursor-default min-w-[17%] justify-center">
+                                Album
+                            </span>
+                            <span className="flex text-lg m-5 p-5 cursor-default min-w-[17%] justify-center">
+                                Duration
+                            </span>
+                        </div>
                         {
                             tunes.map((tune, idx) => {
                                 return (
                                     <div
                                         key={tune.key}
-                                        className="flex flex-row w-full h-[10%] items-center justify-center border border-500-yellow m-5"
-                                        onMouseEnter={() => { }}
-                                        onMouseLeave={() => { }}
+                                        className="flex flex-row w-full h-[10%] items-center justify-start border border-500-yellow"
+                                        onMouseEnter={() => {
+                                            setSongSelected((prev) => {
+                                                const newSelected = [...prev];
+                                                newSelected[idx] = true;
+                                                return newSelected;
+                                            })
+                                        }}
+                                        onMouseLeave={() => {
+                                            setSongSelected((prev) => {
+                                                const newSelected = [...prev];
+                                                newSelected[idx] = false;
+                                                return newSelected;
+                                            })
+                                        }}
                                     >
-                                        <span className="text-lg font-extralight m-5 p-5 cursor-default">
-                                            {idx + 1}
+                                        <span className="flex text-lg font-light m-5 p-5 cursor-default min-w-[10%]">
+                                            {
+                                                songSelected[idx] ?
+                                                    <Play className="h-[1rem] w-[1rem] cursor-pointer"
+                                                        onClick={() => {
+                                                            setPlaying((prev) => {
+                                                                const newPlaying = [...prev];
+                                                                newPlaying.fill(false);
+                                                                newPlaying[idx] = true;
+                                                                return newPlaying;
+                                                            })
+                                                        }}
+                                                    />
+                                                    : idx + 1
+                                            }
                                         </span>
-                                        <span className="text-lg font-extralight m-5 p-5 cursor-default">
+                                        <span className="flex text-lg font-light m-5 p-5 cursor-default min-w-[17%] justify-center">
                                             {tune.song_title}
                                         </span>
-                                        <span className="text-lg font-extralight m-5 p-5 cursor-default">
+                                        <span className="flex text-lg font-light m-5 p-5 cursor-default min-w-[17%] justify-center">
                                             {tune.artist_name}
                                         </span>
-                                        <span className="text-lg font-extralight m-5 p-5 cursor-default">
-                                            {tune.album_name}
+                                        <span className="flex text-lg font-light m-5 p-5 cursor-default min-w-[17%] justify-center">
+                                            {tune.album_name.length === 0 ? "-" : tune.album_name}
+                                        </span>
+                                        <span className="flex text-lg font-light m-5 p-5 cursor-default min-w-[17%] justify-center">
+                                            {tune.duration.charAt(0) === "0" ? tune.duration.slice(2) : tune.duration}
                                         </span>
                                     </div>
                                 );
@@ -153,14 +200,22 @@ export default function Home() {
                             playing && songSelected !== undefined ? (
                                 <Button
                                     className="rounded-full h-[3rem] w-[3rem] m-5"
-                                    onClick={() => setPlaying(false)}
+                                    onClick={() => setPlaying((prev) => {
+                                        const newPlaying = [...prev];
+                                        newPlaying.fill(false);
+                                        return newPlaying;
+                                    })}
                                 >
                                     <Pause className="h-[1.5rem] w-[1.5rem]" />
                                 </Button>
                             ) : (
                                 <Button
                                     className="rounded-full h-[3rem] w-[3rem] m-5"
-                                    onClick={() => setPlaying(true)}
+                                    onClick={() => setPlaying((prev) => {
+                                        const newPlaying = [...prev];
+                                        newPlaying.fill(false);
+                                        return newPlaying;
+                                    })}
                                 >
                                     <Play className="h-[1.5rem] w-[1.5rem]" />
                                 </Button>
@@ -274,6 +329,6 @@ export default function Home() {
                 )
                 }
             </div>
-        </main>
+        </main >
     );
 }

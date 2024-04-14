@@ -18,18 +18,32 @@ export default function UploadPane() {
     const uploadTuneFile = async (file: File) => {
         if (!file) return;
 
+        const durationSeconds: number = await new Promise((resolve) => {
+            const audio = new Audio();
+            audio.src = URL.createObjectURL(file);
+            audio.addEventListener('loadedmetadata', function () {
+                resolve(audio.duration)
+            });
+        });
+
+        const fileType = file.name.split('.').pop();
+        const hours = Math.floor(durationSeconds / 3600);
+        const minutes = Math.floor((durationSeconds % 3600) / 60);
+        const seconds = Math.floor(durationSeconds % 60);
+        const duration = `${hours}:${minutes}:${seconds}`;
+
         const reader = new FileReader();
         reader.onload = async (e) => {
             const fileContent = e.target?.result;
-            const key = `${artistName}-${songTitle}`;
 
             if (fileContent instanceof ArrayBuffer) {
                 await invoke("add_tune", {
                     fileContent: Array.from(new Uint8Array(fileContent)),
-                    key: key,
                     songTitle: songTitle,
                     artistName: artistName,
                     albumName: albumName,
+                    duration: duration,
+                    fileType: fileType
                 })
                     .then((data) => {
                         console.log(data);
