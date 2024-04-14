@@ -1,7 +1,6 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 use aws_config::meta::region::RegionProviderChain;
 use aws_config::BehaviorVersion;
-use aws_sdk_s3;
 use aws_sdk_s3::primitives::ByteStream;
 use bcrypt::{hash, verify};
 use chrono::{Duration, Utc};
@@ -233,12 +232,12 @@ async fn add_tune(
         .into_paginator()
         .send();
 
-    let mut bucket_names: Vec<String> = vec![];
+    let mut object_names: Vec<String> = vec![];
     while let Some(result) = response.next().await {
         match result {
             Ok(output) => {
                 for object in output.contents() {
-                    bucket_names.push(object.key().unwrap().to_owned());
+                    object_names.push(object.key().unwrap().to_owned());
                 }
             }
             Err(err) => {
@@ -247,7 +246,7 @@ async fn add_tune(
         }
     }
 
-    if bucket_names.contains(&key) {
+    if object_names.contains(&key) {
         return Err("file already exists".to_string());
     }
 
@@ -315,14 +314,39 @@ async fn get_tunes() -> Result<Vec<Tune>, String> {
         let tune = collection
             .find_one(doc! { "key": key.clone() }, None)
             .await
-            .unwrap()
             .unwrap();
+
         tunes.push(Tune {
-            key: tune.get_str("key").unwrap().to_string(),
-            song_title: tune.get_str("songTitle").unwrap().to_string(),
-            artist_name: tune.get_str("artistName").unwrap().to_string(),
-            album_name: tune.get_str("albumName").unwrap().to_string(),
-            duration: tune.get_str("duration").unwrap().to_string(),
+            key: tune
+                .clone()
+                .expect("REASON")
+                .get_str("key")
+                .unwrap()
+                .to_string(),
+            song_title: tune
+                .clone()
+                .expect("REASON")
+                .get_str("songTitle")
+                .unwrap()
+                .to_string(),
+            artist_name: tune
+                .clone()
+                .expect("REASON")
+                .get_str("artistName")
+                .unwrap()
+                .to_string(),
+            album_name: tune
+                .clone()
+                .expect("REASON")
+                .get_str("albumName")
+                .unwrap()
+                .to_string(),
+            duration: tune
+                .clone()
+                .expect("REASON")
+                .get_str("duration")
+                .unwrap()
+                .to_string(),
         });
     }
 
