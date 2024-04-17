@@ -177,12 +177,11 @@ export default function Home() {
                                 );
                             })
                         }
-                        <div
+                        {/* <div
                             id="musicContent"
                             className="flex w-[75%] flex-col h-max items-center justify-center"
                         >
-
-                        </div>
+                        </div> */}
                     </div>
                 )
             }
@@ -190,53 +189,62 @@ export default function Home() {
                 currentPage === "dashboard" && (
                     <div
                         id="mediaControls"
-                        className="flex absolute w-[70%] h-[10%] items-center justify-center border border-500-yellow bottom-[5%] z-10 left-32 rounded-full bg-inherit drop-shadow-2xl"
+                        className="flex flex-col absolute w-[70%] h-[10%] items-center justify-center border border-500-yellow bottom-[5%] z-10 left-32 rounded-full bg-inherit drop-shadow-2xl"
                     >
-                        <Button
-                            className="rounded-full h-[3rem] w-[3rem] m-5"
-                        >
-                            <SkipBack className="h-[1.5rem] w-[1.5rem]" />
-                        </Button>
-                        {
-                            playing && songSelected !== undefined ? (
-                                <Button
-                                    className="rounded-full h-[3rem] w-[3rem] m-5"
-                                    onClick={() => setPlaying((prev) => {
-                                        const newPlaying = [...prev];
-                                        newPlaying.fill(false);
-                                        return newPlaying;
-                                    })}
-                                >
-                                    <Pause className="h-[1.5rem] w-[1.5rem]" />
-                                </Button>
-                            ) : (
-                                <Button
-                                    className="rounded-full h-[3rem] w-[3rem] m-5"
-                                    onClick={() => setPlaying((prev) => {
-                                        const newPlaying = [...prev];
-                                        newPlaying.fill(false);
-                                        return newPlaying;
-                                    })}
-                                >
-                                    <Play className="h-[1.5rem] w-[1.5rem]" />
-                                </Button>
-                            )
-                        }
-                        <Button
-                            className="rounded-full h-[3rem] w-[3rem] m-5"
-                        >
-                            <SkipForward className="h-[1.5rem] w-[1.5rem]" />
-                        </Button>
-                        <Button
-                            className="rounded-full h-[3rem] w-[3rem] m-5"
-                        >
-                            <Repeat className="h-[1.5rem] w-[1.5rem]" />
-                        </Button>
-                        <Button
-                            className="rounded-full h-[3rem] w-[3rem] m-5"
-                        >
-                            <Repeat1 className="h-[1.5rem] w-[1.5rem]" />
-                        </Button>
+                        <div>
+                            <audio controls>
+                                <source src="horse.ogg" type="audio/ogg" />
+                                <source src="horse.mp3" type="audio/mpeg" />
+                                Your browser does not support the audio element.
+                            </audio>
+                        </div>
+                        <div>
+                            <Button
+                                className="rounded-full h-[3rem] w-[3rem] m-5"
+                            >
+                                <SkipBack className="h-[1.5rem] w-[1.5rem]" />
+                            </Button>
+                            {
+                                playing && songSelected !== undefined ? (
+                                    <Button
+                                        className="rounded-full h-[3rem] w-[3rem] m-5"
+                                        onClick={() => setPlaying((prev) => {
+                                            const newPlaying = [...prev];
+                                            newPlaying.fill(false);
+                                            return newPlaying;
+                                        })}
+                                    >
+                                        <Pause className="h-[1.5rem] w-[1.5rem]" />
+                                    </Button>
+                                ) : (
+                                    <Button
+                                        className="rounded-full h-[3rem] w-[3rem] m-5"
+                                        onClick={() => setPlaying((prev) => {
+                                            const newPlaying = [...prev];
+                                            newPlaying.fill(false);
+                                            return newPlaying;
+                                        })}
+                                    >
+                                        <Play className="h-[1.5rem] w-[1.5rem]" />
+                                    </Button>
+                                )
+                            }
+                            <Button
+                                className="rounded-full h-[3rem] w-[3rem] m-5"
+                            >
+                                <SkipForward className="h-[1.5rem] w-[1.5rem]" />
+                            </Button>
+                            <Button
+                                className="rounded-full h-[3rem] w-[3rem] m-5"
+                            >
+                                <Repeat className="h-[1.5rem] w-[1.5rem]" />
+                            </Button>
+                            <Button
+                                className="rounded-full h-[3rem] w-[3rem] m-5"
+                            >
+                                <Repeat1 className="h-[1.5rem] w-[1.5rem]" />
+                            </Button>
+                        </div>
                     </div>
                 )
             }
