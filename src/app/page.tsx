@@ -40,6 +40,7 @@ export default function Home() {
         const tunesLength = tunes.length;
         setSongSelected(Array(tunesLength).fill(false));
         setPlaying(Array(tunesLength).fill(false));
+        console.log("Tunes: ", tunes);
     }, [currentPage]);
 
     useEffect(() => {

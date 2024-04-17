@@ -254,6 +254,7 @@ async fn add_tune(
     let response = client
         .put_object()
         .bucket(BUCKET)
+        .content_type("audio/mpeg")
         .key(key.clone())
         .body(body)
         .send()
@@ -314,39 +315,15 @@ async fn get_tunes() -> Result<Vec<Tune>, String> {
         let tune = collection
             .find_one(doc! { "key": key.clone() }, None)
             .await
+            .unwrap()
             .unwrap();
 
         tunes.push(Tune {
-            key: tune
-                .clone()
-                .expect("REASON")
-                .get_str("key")
-                .unwrap()
-                .to_string(),
-            song_title: tune
-                .clone()
-                .expect("REASON")
-                .get_str("songTitle")
-                .unwrap()
-                .to_string(),
-            artist_name: tune
-                .clone()
-                .expect("REASON")
-                .get_str("artistName")
-                .unwrap()
-                .to_string(),
-            album_name: tune
-                .clone()
-                .expect("REASON")
-                .get_str("albumName")
-                .unwrap()
-                .to_string(),
-            duration: tune
-                .clone()
-                .expect("REASON")
-                .get_str("duration")
-                .unwrap()
-                .to_string(),
+            key: tune.get_str("key").unwrap().to_string(),
+            song_title: tune.get_str("songTitle").unwrap().to_string(),
+            artist_name: tune.get_str("artistName").unwrap().to_string(),
+            album_name: tune.get_str("albumName").unwrap().to_string(),
+            duration: tune.get_str("duration").unwrap().to_string(),
         });
     }
 
