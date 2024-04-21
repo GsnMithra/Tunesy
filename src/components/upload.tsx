@@ -46,7 +46,12 @@ export default function UploadPane() {
                     fileType: fileType
                 })
                     .then((data) => {
-                        console.log(data);
+                        if (data === "success") {
+                            setFile(null);
+                            setSongTitle("");
+                            setArtistName("");
+                            setAlbumName("");
+                        }
                     })
                     .catch((error) => {
                         console.error("Error:", error);

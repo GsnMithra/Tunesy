@@ -40,7 +40,7 @@ export default function Home() {
         async function getCurrentTunes() {
             const tunes = await invoke("get_tunes");
             setAllTunes(tunes as any[]);
-            setTunes(tunes);
+            setTunes(tunes as any[]);
         }
 
         getCurrentTunes();
@@ -160,89 +160,89 @@ export default function Home() {
                 )
             }
             {
-                currentPage === "dashboard" && (
-                    <div
-                        id="mainSection"
-                        className="flex flex-col h-full w-screen overflow-y-auto items-center justify-start"
-                    >
-                        <div className="flex flex-row w-full h-[10%] items-center justify-start border border-500-yellow">
-                            <span className="flex text-lg m-5 p-5 cursor-default min-w-[10%]">
-                                #
-                            </span>
-                            <span className="flex text-lg m-5 p-5 cursor-default min-w-[17%] justify-center">
-                                Song Title
-                            </span>
-                            <span className="flex text-lg m-5 p-5 cursor-default min-w-[17%] justify-center">
-                                Artist
-                            </span>
-                            <span className="flex text-lg m-5 p-5 cursor-default min-w-[17%] justify-center">
-                                Album
-                            </span>
-                            <span className="flex text-lg m-5 p-5 cursor-default min-w-[17%] justify-center">
-                                Duration
-                            </span>
-                        </div>
-                        {
-                            tunes.map((tune, idx) => {
-                                return (
-                                    <div
-                                        key={tune.key}
-                                        className="flex flex-row w-full h-[10%] items-center justify-start border border-500-yellow"
-                                        onMouseEnter={() => {
-                                            setSongSelected((prev) => {
-                                                const newSelected = [...prev];
-                                                newSelected[idx] = true;
-                                                return newSelected;
-                                            })
-                                        }}
-                                        onMouseLeave={() => {
-                                            setSongSelected((prev) => {
-                                                const newSelected = [...prev];
-                                                newSelected[idx] = false;
-                                                return newSelected;
-                                            })
-                                        }}
-                                    >
-                                        <span className="flex text-lg font-light m-5 p-5 cursor-default min-w-[10%]">
-                                            {
-                                                songSelected[idx] ?
-                                                    <Play className="h-[1rem] w-[1rem] cursor-pointer"
-                                                        onClick={() => {
-                                                            setPlaying((prev) => {
-                                                                const newPlaying = [...prev];
-                                                                newPlaying.fill(false);
-                                                                newPlaying[idx] = true;
-                                                                return newPlaying;
-                                                            })
-                                                            setCurrentPlayingKey(tune.key);
-                                                        }}
-                                                    />
-                                                    : idx + 1
-                                            }
-                                        </span>
-                                        <span className="flex text-lg font-light m-5 p-5 cursor-default min-w-[17%] justify-center">
-                                            {tune.song_title}
-                                        </span>
-                                        <span className="flex text-lg font-light m-5 p-5 cursor-default min-w-[17%] justify-center">
-                                            {tune.artist_name}
-                                        </span>
-                                        <span className="flex text-lg font-light m-5 p-5 cursor-default min-w-[17%] justify-center">
-                                            {tune.album_name.length === 0 ? "-" : tune.album_name}
-                                        </span>
-                                        <span className="flex text-lg font-light m-5 p-5 cursor-default min-w-[17%] justify-center">
-                                            {tune.duration.charAt(0) === "0" ? tune.duration.slice(2) : tune.duration}
-                                        </span>
-                                    </div>
-                                );
-                            })
-                        }
-                        {/* <div
+                currentPage === "dashboard" &&
+                <div
+                    id="mainSection"
+                    className="flex flex-col h-[80%] w-screen overflow-y-auto items-center justify-start self-start"
+                >
+                    <div className="flex flex-row w-full h-[10%] items-center justify-start border border-500-yellow">
+                        <span className="flex text-lg m-5 p-5 cursor-default min-w-[10%]">
+                            #
+                        </span>
+                        <span className="flex text-lg m-5 p-5 cursor-default min-w-[17%] justify-center">
+                            Song Title
+                        </span>
+                        <span className="flex text-lg m-5 p-5 cursor-default min-w-[17%] justify-center">
+                            Artist
+                        </span>
+                        <span className="flex text-lg m-5 p-5 cursor-default min-w-[17%] justify-center">
+                            Album
+                        </span>
+                        <span className="flex text-lg m-5 p-5 cursor-default min-w-[17%] justify-center">
+                            Duration
+                        </span>
+                    </div>
+                    {
+                        tunes.map((tune, idx) => {
+                            return (
+                                <div
+                                    key={tune.key}
+                                    className="flex flex-row w-full h-[10%] items-center justify-start border border-500-yellow"
+                                    onMouseEnter={() => {
+                                        setSongSelected((prev) => {
+                                            const newSelected = [...prev];
+                                            newSelected[idx] = true;
+                                            return newSelected;
+                                        })
+                                    }}
+                                    onMouseLeave={() => {
+                                        setSongSelected((prev) => {
+                                            const newSelected = [...prev];
+                                            newSelected[idx] = false;
+                                            return newSelected;
+                                        })
+                                    }}
+                                >
+                                    <span className="flex text-lg font-light m-5 p-5 cursor-default min-w-[10%]">
+                                        {
+                                            songSelected[idx] ?
+                                                <Play className="h-[1rem] w-[1rem] cursor-pointer"
+                                                    onClick={() => {
+                                                        setPlaying((prev) => {
+                                                            const newPlaying = [...prev];
+                                                            newPlaying.fill(false);
+                                                            newPlaying[idx] = true;
+                                                            return newPlaying;
+                                                        })
+                                                        setCurrentPlayingKey(tune.key);
+                                                    }}
+                                                />
+                                                : idx + 1
+                                        }
+                                    </span>
+                                    <span className="flex text-lg font-light m-5 p-5 cursor-default min-w-[17%] justify-center">
+                                        {tune.song_title}
+                                    </span>
+                                    <span className="flex text-lg font-light m-5 p-5 cursor-default min-w-[17%] justify-center">
+                                        {tune.artist_name}
+                                    </span>
+                                    <span className="flex text-lg font-light m-5 p-5 cursor-default min-w-[17%] justify-center">
+                                        {tune.album_name.length === 0 ? "-" : tune.album_name}
+                                    </span>
+                                    <span className="flex text-lg font-light m-5 p-5 cursor-default min-w-[17%] justify-center">
+                                        {tune.duration.charAt(0) === "0" ? tune.duration.slice(2) : tune.duration}
+                                    </span>
+                                </div>
+                            );
+                        })
+                    }
+                    {/* <div
                             id="musicContent"
                             className="flex w-[75%] flex-col h-max items-center justify-center"
                         >
                         </div> */}
-                    </div>
-                )
+                </div>
+
             }
             {
                 (currentPage === "dashboard" || currentPage === "settings" || currentPage === "upload") && (
