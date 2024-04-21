@@ -19,9 +19,12 @@ export default function Home() {
     const [search, setSearch] = useState("");
     const [tunes, setTunes] = useState([] as any[]);
     const [playing, setPlaying] = useState<any[]>([]);
+    const [allTunes, setAllTunes] = useState([] as any[]);
     const audioPlayerRef = useRef<HTMLAudioElement>(null);
     const [songSelected, setSongSelected] = useState<any[]>([]);
     const [userType, setUserType] = useState<string>("listener");
+    const [searchedTunes, setSearchedTunes] = useState([] as any[]);
+    const [displayMode, setDisplayMode] = useState<string>("explore");
     const [currentPage, setCurrentPage] = useState<string>("dashboard");
     const [currentPlayingKey, setCurrentPlayingKey] = useState<string>("");
     const [currentPlayingUrl, setCurrentPlayingUrl] = useState<string>("");
@@ -36,7 +39,8 @@ export default function Home() {
     useEffect(() => {
         async function getCurrentTunes() {
             const tunes = await invoke("get_tunes");
-            setTunes(tunes as any[]);
+            setAllTunes(tunes as any[]);
+            setTunes(tunes);
         }
 
         getCurrentTunes();
@@ -63,6 +67,14 @@ export default function Home() {
             }
         }
     }, [currentPlayingUrl])
+
+    useEffect(() => {
+        if (displayMode === "search") {
+            setTunes(searchedTunes);
+        } else {
+            setTunes(allTunes);
+        }
+    }, [displayMode, searchedTunes])
 
     useEffect(() => {
         async function getCloudfrontUrl() {
@@ -97,6 +109,21 @@ export default function Home() {
     const deleteTune = async () => {
         await invoke("remove_tune", { key: search });
     };
+
+    const searchHandler = async () => {
+        setDisplayModeUtil("search");
+        setSearchedTunes(tunes.filter(tune => {
+            const searchTerm = search.toLowerCase();
+            const tuneTitle = tune.song_title.toLowerCase();
+            const artistName = tune.artist_name.toLowerCase();
+            const albumName = tune.album_name.toLowerCase();
+            return tuneTitle.includes(searchTerm) || artistName.includes(searchTerm) || albumName.includes(searchTerm);
+        }))
+    };
+
+    const setDisplayModeUtil = (mode: string) => {
+        setDisplayMode(mode);
+    }
 
     const createPlaylistContainer = (
         <div className="flex flex-col gap-5 items-center justify-center">
@@ -218,7 +245,7 @@ export default function Home() {
                 )
             }
             {
-                currentPage === "dashboard" && (
+                (currentPage === "dashboard" || currentPage === "settings" || currentPage === "upload") && (
                     <div
                         id="mediaControls"
                         className="flex flex-col absolute w-[70%] items-center justify-center border border-500-yellow bottom-[5%] z-10 left-32 rounded-full bg-inherit drop-shadow-2xl p-5 gap-5"
@@ -229,7 +256,8 @@ export default function Home() {
                                 Your browser does not support the audio element.
                             </audio>
                         </div>
-                        {/* <div className="flex flex-row gap-32 w-1/2 items-center justify-center">
+
+                        <div className="flex flex-row gap-32 w-1/2 items-center justify-center">
                             <Button
                                 className="flex rounded-full h-[3rem] w-[3rem]"
                             >
@@ -239,23 +267,28 @@ export default function Home() {
                                 playing && songSelected !== undefined ? (
                                     <Button
                                         className="flex rounded-full h-[3rem] w-[3rem]"
-                                        onClick={() => setPlaying((prev) => {
-                                            const newPlaying = [...prev];
-                                            newPlaying.fill(false);
-                                            return newPlaying;
-                                        })}
+                                        onClick={() => {
+                                            // audioPlayerRef.current?.pause();
+                                            setSongSelected((prev) => {
+                                                const newSelected = [...prev];
+                                                newSelected.fill(false);
+                                                return newSelected;
+                                            });
+                                        }}
                                     >
                                         <Pause className="h-[1.5rem] w-[1.5rem]" />
                                     </Button>
                                 ) : (
                                     <Button
                                         className="rounded-full h-[3rem] w-[3rem]"
-                                        onClick={() => setPlaying((prev) => {
-                                            const newPlaying = [...prev];
-                                            newPlaying.fill(false);
-                                            newPlaying.fill(true);
-                                            return newPlaying;
-                                        })}
+                                        onClick={() => {
+                                            // audioPlayerRef.current?.play()
+                                            setSongSelected((prev) => {
+                                                const newSelected = [...prev];
+                                                newSelected.fill(false);
+                                                return newSelected;
+                                            })
+                                        }}
                                     >
                                         <Play className="h-[1.5rem] w-[1.5rem]" />
                                     </Button>
@@ -276,7 +309,7 @@ export default function Home() {
                             >
                                 <Repeat1 className="h-[1.5rem] w-[1.5rem]" />
                             </Button>
-                        </div> */}
+                        </div>
                     </div>
                 )
             }
@@ -297,7 +330,7 @@ export default function Home() {
                         placeholder="Search"
                         className="rounded-full h-[3.75rem] p-3"
                     />
-                    <Button type="submit" className="rounded-full">
+                    <Button type="submit" className="rounded-full" onClick={searchHandler}>
                         Go
                     </Button>
                 </div>
@@ -309,6 +342,7 @@ export default function Home() {
                                 className="rounded-none w-full h-[4.5rem]"
                                 onClick={() => {
                                     togglePage("dashboard");
+                                    setDisplayModeUtil("explore");
                                 }}
                             >
                                 Explore

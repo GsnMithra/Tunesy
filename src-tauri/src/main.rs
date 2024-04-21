@@ -12,7 +12,22 @@ use mongodb::{
 };
 use serde::{Deserialize, Serialize};
 use std::env;
-#[allow(non_snake_case)]
+
+#[derive(Debug, Serialize, Deserialize)]
+struct Tune {
+    key: String,
+    song_title: String,
+    artist_name: String,
+    album_name: String,
+    duration: String,
+}
+
+#[derive(Debug, Serialize, Deserialize)]
+struct Claims {
+    email: String,
+    bucket: String,
+    exp: i64,
+}
 
 const BUCKET: &str = "tunesy-dev";
 const REGION: &str = "ap-south-1";
@@ -51,13 +66,6 @@ async fn delete_user(email: String, password: String) -> Result<String, String> 
         }
         None => Err("user not found".to_string()),
     }
-}
-
-#[derive(Debug, Serialize, Deserialize)]
-struct Claims {
-    email: String,
-    bucket: String,
-    exp: i64,
 }
 
 #[tauri::command]
@@ -271,15 +279,6 @@ async fn add_tune(
         Ok(_) => Ok("success".to_string()),
         Err(err) => Err(err.to_string()),
     }
-}
-
-#[derive(Debug, Serialize, Deserialize)]
-struct Tune {
-    key: String,
-    song_title: String,
-    artist_name: String,
-    album_name: String,
-    duration: String,
 }
 
 #[tauri::command]
