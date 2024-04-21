@@ -6,7 +6,7 @@ import { Input } from "@/components/ui/input";
 import { invoke } from "@tauri-apps/api/tauri";
 import { signOut, useSession } from "next-auth/react";
 import { redirect, useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import SettingPane from "@/components/settings";
 import UploadPane from "@/components/upload";
 import { useTheme } from "next-themes"
@@ -19,18 +19,18 @@ export default function Home() {
     const [search, setSearch] = useState("");
     const [tunes, setTunes] = useState([] as any[]);
     const [playing, setPlaying] = useState<any[]>([]);
+    const audioPlayerRef = useRef<HTMLAudioElement>(null);
     const [songSelected, setSongSelected] = useState<any[]>([]);
     const [userType, setUserType] = useState<string>("listener");
     const [currentPage, setCurrentPage] = useState<string>("dashboard");
+    const [currentPlayingKey, setCurrentPlayingKey] = useState<string>("");
+    const [currentPlayingUrl, setCurrentPlayingUrl] = useState<string>("");
+    const [createPlaylistPopover, setCreatePlaylistPopover] = useState(false);
     const [localStorageToken, setToken] = useState<string | undefined>(
         typeof window !== "undefined" && window.localStorage
             ? localStorage.getItem("token") || undefined
             : undefined,
     );
-    const [createPlaylistPopover, setCreatePlaylistPopover] = useState(false);
-    const [currentPlayingKey, setCurrentPlayingKey] = useState<string>("");
-    const [currentPlayingUrl, setCurrentPlayingUrl] = useState<string>("");
-
 
     const { data: session } = useSession();
     useEffect(() => {
@@ -46,6 +46,25 @@ export default function Home() {
     }, [currentPage]);
 
     useEffect(() => {
+        if (audioPlayerRef.current) {
+            audioPlayerRef.current.load();
+        }
+
+        if (playing.length > 0) {
+            const idx = playing.findIndex((play) => play === true);
+            if (idx !== -1 && audioPlayerRef.current) {
+                audioPlayerRef.current.play();
+            }
+        }
+
+        return () => {
+            if (audioPlayerRef.current) {
+                audioPlayerRef.current.pause();
+            }
+        }
+    }, [currentPlayingUrl])
+
+    useEffect(() => {
         async function getCloudfrontUrl() {
             const key = currentPlayingKey;
             const url: string = await invoke("get_cloudfront_url", { key: key });
@@ -54,10 +73,6 @@ export default function Home() {
 
         getCloudfrontUrl();
     }, [currentPlayingKey])
-
-    useEffect(() => {
-        console.log(currentPlayingUrl)
-    }, [currentPlayingUrl])
 
     useEffect(() => {
         invoke("verify_token", { token: localStorageToken })
@@ -206,24 +221,24 @@ export default function Home() {
                 currentPage === "dashboard" && (
                     <div
                         id="mediaControls"
-                        className="flex flex-col absolute w-[70%] h-[10%] items-center justify-center border border-500-yellow bottom-[5%] z-10 left-32 rounded-full bg-inherit drop-shadow-2xl"
+                        className="flex flex-col absolute w-[70%] items-center justify-center border border-500-yellow bottom-[5%] z-10 left-32 rounded-full bg-inherit drop-shadow-2xl p-5 gap-5"
                     >
-                        <div>
-                            <audio controls>
+                        <div className="flex w-full items-center justify-center">
+                            <audio controls autoPlay className="flex w-full" ref={audioPlayerRef}>
                                 <source src={currentPlayingUrl} type="audio/mpeg" />
                                 Your browser does not support the audio element.
                             </audio>
                         </div>
-                        <div>
+                        {/* <div className="flex flex-row gap-32 w-1/2 items-center justify-center">
                             <Button
-                                className="rounded-full h-[3rem] w-[3rem] m-5"
+                                className="flex rounded-full h-[3rem] w-[3rem]"
                             >
                                 <SkipBack className="h-[1.5rem] w-[1.5rem]" />
                             </Button>
                             {
                                 playing && songSelected !== undefined ? (
                                     <Button
-                                        className="rounded-full h-[3rem] w-[3rem] m-5"
+                                        className="flex rounded-full h-[3rem] w-[3rem]"
                                         onClick={() => setPlaying((prev) => {
                                             const newPlaying = [...prev];
                                             newPlaying.fill(false);
@@ -234,7 +249,7 @@ export default function Home() {
                                     </Button>
                                 ) : (
                                     <Button
-                                        className="rounded-full h-[3rem] w-[3rem] m-5"
+                                        className="rounded-full h-[3rem] w-[3rem]"
                                         onClick={() => setPlaying((prev) => {
                                             const newPlaying = [...prev];
                                             newPlaying.fill(false);
@@ -247,21 +262,21 @@ export default function Home() {
                                 )
                             }
                             <Button
-                                className="rounded-full h-[3rem] w-[3rem] m-5"
+                                className="rounded-full h-[3rem] w-[3rem]"
                             >
                                 <SkipForward className="h-[1.5rem] w-[1.5rem]" />
                             </Button>
                             <Button
-                                className="rounded-full h-[3rem] w-[3rem] m-5"
+                                className="rounded-full h-[3rem] w-[3rem]"
                             >
                                 <Repeat className="h-[1.5rem] w-[1.5rem]" />
                             </Button>
                             <Button
-                                className="rounded-full h-[3rem] w-[3rem] m-5"
+                                className="rounded-full h-[3rem] w-[3rem]"
                             >
                                 <Repeat1 className="h-[1.5rem] w-[1.5rem]" />
                             </Button>
-                        </div>
+                        </div> */}
                     </div>
                 )
             }
