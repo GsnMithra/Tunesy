@@ -28,6 +28,9 @@ export default function Home() {
             : undefined,
     );
     const [createPlaylistPopover, setCreatePlaylistPopover] = useState(false);
+    const [currentPlayingKey, setCurrentPlayingKey] = useState<string>("");
+    const [currentPlayingUrl, setCurrentPlayingUrl] = useState<string>("");
+
 
     const { data: session } = useSession();
     useEffect(() => {
@@ -40,8 +43,21 @@ export default function Home() {
         const tunesLength = tunes.length;
         setSongSelected(Array(tunesLength).fill(false));
         setPlaying(Array(tunesLength).fill(false));
-        console.log("Tunes: ", tunes);
     }, [currentPage]);
+
+    useEffect(() => {
+        async function getCloudfrontUrl() {
+            const key = currentPlayingKey;
+            const url: string = await invoke("get_cloudfront_url", { key: key });
+            setCurrentPlayingUrl(url);
+        }
+
+        getCloudfrontUrl();
+    }, [currentPlayingKey])
+
+    useEffect(() => {
+        console.log(currentPlayingUrl)
+    }, [currentPlayingUrl])
 
     useEffect(() => {
         invoke("verify_token", { token: localStorageToken })
@@ -156,6 +172,7 @@ export default function Home() {
                                                                 newPlaying[idx] = true;
                                                                 return newPlaying;
                                                             })
+                                                            setCurrentPlayingKey(tune.key);
                                                         }}
                                                     />
                                                     : idx + 1
@@ -193,8 +210,7 @@ export default function Home() {
                     >
                         <div>
                             <audio controls>
-                                <source src="horse.ogg" type="audio/ogg" />
-                                <source src="horse.mp3" type="audio/mpeg" />
+                                <source src={currentPlayingUrl} type="audio/mpeg" />
                                 Your browser does not support the audio element.
                             </audio>
                         </div>
@@ -222,6 +238,7 @@ export default function Home() {
                                         onClick={() => setPlaying((prev) => {
                                             const newPlaying = [...prev];
                                             newPlaying.fill(false);
+                                            newPlaying.fill(true);
                                             return newPlaying;
                                         })}
                                     >

@@ -61,6 +61,13 @@ struct Claims {
 }
 
 #[tauri::command]
+async fn get_cloudfront_url(key: String) -> Result<String, String> {
+    let cloudfront_url = env::var("CLOUDFRONT_URL").map_err(|err| err.to_string())?;
+    let url = format!("{}/{}", cloudfront_url, key).replace(" ", "%20");
+    Ok(url)
+}
+
+#[tauri::command]
 async fn verify_token(token: String) -> Result<String, String> {
     let jwt_secret = env::var("JWT_SECRET").map_err(|err| err.to_string())?;
     let token = token.trim_start_matches("Bearer ").trim().to_string();
@@ -341,7 +348,8 @@ async fn main() {
             add_user,
             delete_user,
             login_user,
-            verify_token
+            verify_token,
+            get_cloudfront_url
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
