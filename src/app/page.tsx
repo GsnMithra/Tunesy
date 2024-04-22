@@ -36,13 +36,17 @@ export default function Home() {
     );
 
     const { data: session } = useSession();
-    useEffect(() => {
-        async function getCurrentTunes() {
-            const tunes = await invoke("get_tunes");
-            setAllTunes(tunes as any[]);
-            setTunes(tunes as any[]);
-        }
+    async function getCurrentTunes() {
+        const tunes = await invoke("get_tunes");
+        setAllTunes(tunes as any[]);
+        setTunes(tunes as any[]);
+    }
 
+    useEffect(() => {
+        getCurrentTunes();
+    }, [])
+
+    useEffect(() => {
         getCurrentTunes();
         const tunesLength = tunes.length;
         setSongSelected(Array(tunesLength).fill(false));

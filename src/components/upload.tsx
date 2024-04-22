@@ -96,7 +96,10 @@ export default function UploadPane() {
                     </div>
                     <div className="space-y-2">
                         <Label htmlFor="song-file">Song file</Label>
-                        <Input id="song-file" type="file" onChange={handleFileChange}
+                        <Input
+                            id="song-file"
+                            type="file"
+                            onChange={handleFileChange}
                             accept=".mp3,.wav,.flac,.ogg,.m4a,.aac,.wma,.aiff,.alac,.dsd,.dsf,.dff"
                         />
                     </div>
