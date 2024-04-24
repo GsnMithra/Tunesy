@@ -29,6 +29,10 @@ export default function LoginComponent(props: {
                             required
                             type="email"
                             value={props.emailValue}
+                            onKeyDown={(e) => {
+                                if (e.key === "Enter")
+                                    props.loginCredentials()
+                            }}
                             onChange={(e) => {
                                 props.emailChange(e.target.value);
                             }}
@@ -49,6 +53,10 @@ export default function LoginComponent(props: {
                             required
                             type="password"
                             value={props.passwordValue}
+                            onKeyDown={(e) => {
+                                if (e.key === "Enter")
+                                    props.loginCredentials()
+                            }}
                             onChange={(e) => {
                                 props.passwordChange(e.target.value);
                             }}

@@ -34,6 +34,10 @@ export default function SignUpComponent(props: {
                                 placeholder="Axel"
                                 required
                                 value={props.firstNameValue}
+                                onKeyDown={(e) => {
+                                    if (e.key === "Enter")
+                                        props.loginCredentials()
+                                }}
                                 onChange={(e) =>
                                     props.firstNameChange(e.target.value)
                                 }
@@ -46,6 +50,10 @@ export default function SignUpComponent(props: {
                                 placeholder="Chord"
                                 required
                                 value={props.lastNameValue}
+                                onKeyDown={(e) => {
+                                    if (e.key === "Enter")
+                                        props.loginCredentials()
+                                }}
                                 onChange={(e) =>
                                     props.lastNameChange(e.target.value)
                                 }
@@ -60,6 +68,10 @@ export default function SignUpComponent(props: {
                             required
                             type="email"
                             value={props.emailValue}
+                            onKeyDown={(e) => {
+                                if (e.key === "Enter")
+                                    props.loginCredentials()
+                            }}
                             onChange={(e) => props.emailChange(e.target.value)}
                         />
                     </div>
@@ -70,6 +82,10 @@ export default function SignUpComponent(props: {
                             required
                             type="password"
                             value={props.passwordValue}
+                            onKeyDown={(e) => {
+                                if (e.key === "Enter")
+                                    props.loginCredentials()
+                            }}
                             onChange={(e) =>
                                 props.passwordChange(e.target.value)
                             }

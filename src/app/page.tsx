@@ -2,7 +2,7 @@
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-
+import { Slider } from "@/components/ui/slider"
 import { invoke } from "@tauri-apps/api/tauri";
 import { signOut, useSession } from "next-auth/react";
 import { redirect, useRouter } from "next/navigation";
@@ -21,6 +21,7 @@ export default function Home() {
     const [playing, setPlaying] = useState<any[]>([]);
     const [allTunes, setAllTunes] = useState([] as any[]);
     const audioPlayerRef = useRef<HTMLAudioElement>(null);
+    const [currentPosition, setCurrentPosition] = useState(0)
     const [songSelected, setSongSelected] = useState<any[]>([]);
     const [userType, setUserType] = useState<string>("listener");
     const [searchedTunes, setSearchedTunes] = useState([] as any[]);
@@ -44,13 +45,13 @@ export default function Home() {
 
     useEffect(() => {
         getCurrentTunes();
+        const tunesLength = allTunes.length;
+        setSongSelected(Array(tunesLength).fill(false));
+        setPlaying(Array(tunesLength).fill(false));
     }, [])
 
     useEffect(() => {
         getCurrentTunes();
-        const tunesLength = tunes.length;
-        setSongSelected(Array(tunesLength).fill(false));
-        setPlaying(Array(tunesLength).fill(false));
     }, [currentPage]);
 
     useEffect(() => {
@@ -101,6 +102,26 @@ export default function Home() {
         if (!session && !user) redirect("/login");
     }, [session, localStorageToken, router, user]);
 
+    useEffect(() => {
+        const audioPlayer = audioPlayerRef.current;
+
+        const updateTime = () => {
+            if (audioPlayer) {
+                const currentTime = audioPlayer.currentTime;
+                const duration = audioPlayer.duration;
+                const percentage = (currentTime / duration) * 100;
+                setCurrentPosition(percentage);
+            }
+        }
+
+        audioPlayer?.addEventListener("timeupdate", updateTime)
+
+        return () => {
+            if (audioPlayer)
+                audioPlayer.removeEventListener('timeupdate', updateTime);
+        }
+    }, [audioPlayerRef])
+
     const togglePage = (page: string) => {
         setCurrentPage(page);
     }
@@ -115,12 +136,17 @@ export default function Home() {
     };
 
     const searchHandler = async () => {
+        if (search === "") {
+            setTunes(allTunes);
+            return;
+        }
+
         setDisplayModeUtil("search");
         setSearchedTunes(tunes.filter(tune => {
             const searchTerm = search.toLowerCase();
+            const albumName = tune.album_name.toLowerCase();
             const tuneTitle = tune.song_title.toLowerCase();
             const artistName = tune.artist_name.toLowerCase();
-            const albumName = tune.album_name.toLowerCase();
             return tuneTitle.includes(searchTerm) || artistName.includes(searchTerm) || albumName.includes(searchTerm);
         }))
     };
@@ -167,7 +193,7 @@ export default function Home() {
                 currentPage === "dashboard" &&
                 <div
                     id="mainSection"
-                    className="flex flex-col h-[80%] w-screen overflow-y-auto items-center justify-start self-start"
+                    className="flex flex-col h-[90%] w-screen overflow-y-auto items-center justify-start self-start"
                 >
                     <div className="flex flex-row w-full h-[10%] items-center justify-start border border-500-yellow">
                         <span className="flex text-lg m-5 p-5 cursor-default min-w-[10%]">
@@ -252,16 +278,17 @@ export default function Home() {
                 (currentPage === "dashboard" || currentPage === "settings" || currentPage === "upload") && (
                     <div
                         id="mediaControls"
-                        className="flex flex-col absolute w-[70%] items-center justify-center border border-500-yellow bottom-[5%] z-10 left-32 rounded-full bg-inherit drop-shadow-2xl p-5 gap-5"
+                        className="flex flex-col absolute w-[25%] h-[10%] items-center justify-center border border-500-yellow bottom-[0%] z-10 left-[30%] rounded-full drop-shadow-2xl gap-5 self-center p-10 bg-inherit"
                     >
-                        <div className="flex w-full items-center justify-center">
+                        <div className="hidden w-full items-center justify-center">
                             <audio controls autoPlay className="flex w-full" ref={audioPlayerRef}>
                                 <source src={currentPlayingUrl} type="audio/mpeg" />
                                 Your browser does not support the audio element.
                             </audio>
                         </div>
+                        <Slider defaultValue={[0]} value={[currentPosition]} max={100} step={1} className="bg-inherit" />
 
-                        <div className="flex flex-row gap-32 w-1/2 items-center justify-center">
+                        <div className="flex flex-row gap-14 w-1/2 items-center justify-center">
                             <Button
                                 className="flex rounded-full h-[3rem] w-[3rem]"
                             >
@@ -272,7 +299,7 @@ export default function Home() {
                                     <Button
                                         className="flex rounded-full h-[3rem] w-[3rem]"
                                         onClick={() => {
-                                            // audioPlayerRef.current?.pause();
+                                            // audioPlayerRef.current?.pause(); 
                                             setSongSelected((prev) => {
                                                 const newSelected = [...prev];
                                                 newSelected.fill(false);
@@ -329,6 +356,11 @@ export default function Home() {
                         type="text"
                         onChange={(e) => {
                             setSearch(e.target.value);
+                        }}
+                        onKeyDown={(e) => {
+                            if (e.key === "Enter") {
+                                searchHandler();
+                            }
                         }}
                         value={search}
                         placeholder="Search"
