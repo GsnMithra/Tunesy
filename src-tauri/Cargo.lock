@@ -91,6 +91,7 @@ dependencies = [
  "chrono",
  "dotenv",
  "jsonwebtoken",
+ "lazy_static",
  "mongodb",
  "serde",
  "serde_json",
