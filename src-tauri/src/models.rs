@@ -10,7 +10,7 @@ pub struct Tune {
 }
 
 #[derive(Debug, Serialize, Deserialize)]
-pub struct Claims {
+pub struct JWTPayload {
     pub email: String,
     pub bucket: String,
     pub exp: i64,

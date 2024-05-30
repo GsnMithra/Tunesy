@@ -8,7 +8,7 @@ use aws_sdk_s3::primitives::ByteStream;
 use chrono::{Duration, Utc};
 use jsonwebtoken::{decode, encode, Algorithm, DecodingKey, EncodingKey, Header, Validation};
 use lazy_static::lazy_static;
-use models::{Claims, Tune};
+use models::{JWTPayload, Tune};
 use mongodb::{
     bson::{doc, Document},
     Client, Collection,
@@ -19,12 +19,14 @@ use subutils::{hash_password, verify_password};
 lazy_static! {
     static ref BUCKET: String = env::var("S3_BUCKET_NAME").unwrap().to_string();
     static ref REGION: String = env::var("AWS_REGION").unwrap().to_string();
+    static ref DB_URI: String = env::var("DB_URI").unwrap().to_string();
+    static ref CLOUDFRONT_URL: String = env::var("CLOUDFRONT_URL").unwrap().to_string();
+    static ref JWT_SECRET: String = env::var("JWT_SECRET").unwrap().to_string();
 }
 
 #[tauri::command]
 pub async fn delete_user(email: String, password: String) -> Result<String, String> {
-    let uri = env::var("DB_URI").map_err(|err| err.to_string())?;
-    let client = Client::with_uri_str(&uri).await.unwrap();
+    let client = Client::with_uri_str(DB_URI.as_str()).await.unwrap();
     let database = client.database("tunesy");
 
     let collection: Collection<Document> = database.collection("users");
@@ -50,17 +52,17 @@ pub async fn delete_user(email: String, password: String) -> Result<String, Stri
 
 #[tauri::command]
 pub async fn get_cloudfront_url(key: String) -> Result<String, String> {
-    let cloudfront_url = env::var("CLOUDFRONT_URL").map_err(|err| err.to_string())?;
+    let cloudfront_url = CLOUDFRONT_URL.as_str();
     let url = format!("{}/{}", cloudfront_url, key).replace(" ", "%20");
     Ok(url)
 }
 
 #[tauri::command]
 pub async fn verify_token(token: String) -> Result<String, String> {
-    let jwt_secret = env::var("JWT_SECRET").map_err(|err| err.to_string())?;
+    let jwt_secret = JWT_SECRET.clone();
     let token = token.trim_start_matches("Bearer ").trim().to_string();
 
-    match decode::<Claims>(
+    match decode::<JWTPayload>(
         &token,
         &DecodingKey::from_secret(jwt_secret.as_ref()),
         &Validation::new(Algorithm::HS256),
@@ -72,8 +74,7 @@ pub async fn verify_token(token: String) -> Result<String, String> {
 
 #[tauri::command]
 pub async fn login_user(email: String, password: String) -> Result<String, String> {
-    let uri = env::var("DB_URI").map_err(|err| err.to_string())?;
-    let client = Client::with_uri_str(&uri).await.unwrap();
+    let client = Client::with_uri_str(DB_URI.as_str()).await.unwrap();
     let database = client.database("tunesy");
 
     let collection: Collection<Document> = database.collection("users");
@@ -87,10 +88,10 @@ pub async fn login_user(email: String, password: String) -> Result<String, Strin
         None => return Err("email not found".to_string()),
     };
 
-    let jwt_secret = env::var("JWT_SECRET").map_err(|err| err.to_string())?;
+    let jwt_secret = JWT_SECRET.clone();
     let expiration_time = Utc::now() + Duration::hours(24);
 
-    let claims = Claims {
+    let claims = JWTPayload {
         email: email.to_owned(),
         bucket: BUCKET.to_owned(),
         exp: expiration_time.timestamp(),
@@ -115,6 +116,7 @@ pub async fn login_user(email: String, password: String) -> Result<String, Strin
     }
 }
 
+#[allow(non_snake_case)]
 #[tauri::command]
 pub async fn add_user(
     email: String,
@@ -122,8 +124,7 @@ pub async fn add_user(
     firstName: String,
     lastName: String,
 ) -> Result<String, String> {
-    let uri = env::var("DB_URI").map_err(|err| err.to_string())?;
-    let client = Client::with_uri_str(&uri)
+    let client = Client::with_uri_str(DB_URI.as_str())
         .await
         .map_err(|err| err.to_string())?;
     let database = client.database("tunesy");
@@ -172,6 +173,7 @@ pub async fn remove_tune(key: String) {
         .expect("error while deleting object");
 }
 
+#[allow(non_snake_case)]
 #[tauri::command]
 pub async fn add_tune(
     fileContent: Vec<u8>,
@@ -181,8 +183,7 @@ pub async fn add_tune(
     duration: String,
     fileType: String,
 ) -> Result<String, String> {
-    let uri = env::var("DB_URI").map_err(|err| err.to_string())?;
-    let client = Client::with_uri_str(&uri)
+    let client = Client::with_uri_str(DB_URI.as_str())
         .await
         .map_err(|err| err.to_string())?;
     let database = client.database("tunesy");
@@ -270,8 +271,7 @@ pub async fn get_tunes() -> Result<Vec<Tune>, String> {
         .await;
     let client = aws_sdk_s3::Client::new(&config);
 
-    let uri = env::var("DB_URI").unwrap();
-    let db_client = Client::with_uri_str(&uri).await.unwrap();
+    let db_client = Client::with_uri_str(DB_URI.as_str()).await.unwrap();
     let database = db_client.database("tunesy");
     let collection: mongodb::Collection<Document> = database.collection("tunes");
 
