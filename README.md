@@ -1,5 +1,7 @@
 This is a [Next.js](https://nextjs.org/) project bootstrapped with [`create-next-app`](https://github.com/vercel/next.js/tree/canary/packages/create-next-app).
 
+Demo: [Video](https://d1o0zq2mdhprwx.cloudfront.net/Screen%20Recording%202024-08-09%20at%201.34.33%20PM.mov)
+
 ## Getting Started
 
 First, run the development server:
