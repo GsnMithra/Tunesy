@@ -15,7 +15,7 @@ Demo: [video](https://d1o0zq2mdhprwx.cloudfront.net/Screen%20Recording%202024-08
 </picture>
 
 - **Interface** (`src/`): Next.js with Tailwind and shadcn/ui. Sign in with email and password, or with Google through NextAuth. Explore your library, play tracks, upload new ones.
-- **Desktop** (`src-tauri/`): eight Rust commands the interface calls with `invoke`: `add_user`, `delete_user`, `login_user` and `verify_token` (bcrypt for passwords, JWT for sessions), and `add_tune`, `get_tunes`, `remove_tune` and `get_cloudfront_url` for tracks.
+- **Desktop** (`src-tauri/`): eight Rust commands, which the interface calls with `invoke`: `add_user`, `delete_user`, `login_user` and `verify_token` (bcrypt for passwords, JWT for sessions), and `add_tune`, `get_tunes`, `remove_tune` and `get_cloudfront_url` for tracks.
 - **Cloud:** audio files live in S3 and stream back through CloudFront. Users and track metadata live in MongoDB.
 
 ## Run it
